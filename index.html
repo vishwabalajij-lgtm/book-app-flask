@@ -1,0 +1,91 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <title>Book List</title>
+  <style>
+    body { font-family: Arial, sans-serif; max-width: 800px; margin: 30px auto; }
+    table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+    th, td { border: 1px solid #ddd; padding: 8px; text-align:left; }
+    th { background:#f4f4f4; }
+    form { margin-top: 20px; display:flex; gap:8px; align-items:center; }
+    input[type="text"], input[type="number"] { padding:6px; }
+    button { padding:6px 12px; }
+  </style>
+</head>
+<body>
+  <h1>Book List</h1>
+
+  <div>
+    <strong>Total books:</strong> <span id="count">0</span>
+  </div>
+
+  <table id="booksTable">
+    <thead>
+      <tr><th>ID</th><th>Title</th><th>Author</th><th>Price</th></tr>
+    </thead>
+    <tbody></tbody>
+  </table>
+
+  <h2>Add new book</h2>
+  <form id="addForm">
+    <input id="title" type="text" placeholder="Title" required />
+    <input id="author" type="text" placeholder="Author" required />
+    <input id="price" type="number" step="0.01" placeholder="Price" required />
+    <button type="submit">Add Book</button>
+  </form>
+
+  <script>
+    const tableBody = document.querySelector("#booksTable tbody");
+    const countSpan = document.getElementById("count");
+    const form = document.getElementById("addForm");
+
+    async function loadBooks() {
+      const res = await fetch("/books");
+      const books = await res.json();
+      tableBody.innerHTML = "";
+      books.forEach(b => {
+        const tr = document.createElement("tr");
+        tr.innerHTML = `<td>${b.book_id}</td><td>${escapeHtml(b.title)}</td><td>${escapeHtml(b.author)}</td><td>${b.price.toFixed(2)}</td>`;
+        tableBody.appendChild(tr);
+      });
+      countSpan.textContent = books.length;
+    }
+
+    function escapeHtml(unsafe) {
+      return unsafe
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#039;");
+    }
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const title = document.getElementById("title").value.trim();
+      const author = document.getElementById("author").value.trim();
+      const price = document.getElementById("price").value;
+
+      const res = await fetch("/books", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ title, author, price })
+      });
+
+      if (res.ok) {
+        document.getElementById("title").value = "";
+        document.getElementById("author").value = "";
+        document.getElementById("price").value = "";
+        await loadBooks();
+      } else {
+        const err = await res.json();
+        alert("Error: " + (err.error || "could not add"));
+      }
+    });
+
+    // load on start
+    loadBooks();
+  </script>
+</body>
+</html>
